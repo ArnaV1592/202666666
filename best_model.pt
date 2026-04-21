@@ -1,0 +1,49 @@
+# VoiceMind-V1
+
+VoiceMind is an AI-powered voice biomarker model for early dementia screening.
+
+It processes short audio clips using a hybrid Acoustic-Linguistic pipeline to predict the probability of cognitive decline.
+
+## Pipeline Architecture
+1. **ASR**: Uses Whisper (for English) or Smallest.ai Pulse (for Hindi/Hinglish) to transcribe speech.
+2. **Acoustic Features**: WavLM + custom acoustic features (MFCCs, speech rate, pitch variance).
+3. **Linguistic Features**: XLM-Roberta + custom linguistic features (semantic coherence, type-token ratio).
+4. **Classifier**: Gated fusion model with temperature-scaled probability outputs.
+
+## Setup Instructions
+
+### 1. Install Dependencies
+```bash
+# It is highly recommended to install PyTorch with GPU support first: https://pytorch.org
+pip install -r requirements.txt
+```
+
+### 2. Configuration
+- To use Pulse ASR natively: Copy `.env.example` to `.env` and add your Smallest.ai API key.
+- To run the FastAPI backend with Firebase: Download your Firebase `serviceAccountKey.json` and place it in the `backend/` directory. **DO NOT commit this file**.
+
+### 3. Usage
+
+#### Batch Inference
+Process a folder of test audio:
+```bash
+python scripts/batch_inference.py
+```
+Outputs a detailed `.csv` with model probabilities.
+
+#### Single File Inference
+Predict on a single audio clip:
+```bash
+python scripts/single_inference.py
+```
+
+#### Run FastAPI Server
+```bash
+python backend/main.py
+```
+Then navigate to `http://localhost:8000/docs` to test endpoints via the interactive Swagger UI.
+
+### Note
+This repository contains a pre-trained `best_model.pt` in `artifacts/model/`.
+
+*Disclaimer: This is an AI screening tool only. It is NOT a medical diagnosis.*

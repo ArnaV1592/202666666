@@ -1,0 +1,77 @@
+import os
+import sys
+from pathlib import Path
+from contextlib import asynccontextmanager
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+import traceback
+
+# Add ROOT to path so core imports work
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
+
+from core.predictor import VoiceMindPredictor
+from backend.firebase_config import init_firebase
+from backend.api.routes import router as api_router
+
+# Global ref for the model
+vm_instance = None
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    # --- Startup ---
+    global vm_instance
+    print("[Server] Starting up...")
+    
+    # 1. Init Firebase Auth/Admin
+    init_firebase()
+
+    # 2. Init VoiceMind Model
+    pulse_key = os.getenv("PULSE_API_KEY", "")
+    print("[Server] Loading VoiceMind Predictor Models (Acoustic + Linguistic)...")
+    try:
+        vm_instance = VoiceMindPredictor(
+            pulse_api_key=pulse_key,
+            prefer_pulse=bool(pulse_key)
+        )
+        print("[Server] VoiceMind Models Loaded Successfully!")
+    except Exception as e:
+        print("[Server] Failed to load models. Check GPU/Dependencies:")
+        traceback.print_exc()
+
+    # Yield control to FastAPI
+    yield
+
+    # --- Shutdown ---
+    print("[Server] Shutting down...")
+    vm_instance = None
+
+app = FastAPI(
+    title="VoiceMind API",
+    description="FastAPI Backend for VoiceMind Dementia Screening",
+    version="1.0.0",
+    lifespan=lifespan
+)
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+app.include_router(api_router, prefix="/api")
+
+@app.get("/health")
+def health_check():
+    return {
+        "status": "ok", 
+        "firebase_connected": init_firebase(), # will just return True if already loaded
+        "model_loaded": vm_instance is not None
+    }
+
+if __name__ == "__main__":
+    import uvicorn
+    # This allows you to run the server simply with: `python backend/main.py`
+    uvicorn.run("backend.main:app", host="0.0.0.0", port=8000)

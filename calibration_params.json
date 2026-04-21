@@ -1,0 +1,17 @@
+# VoiceMind-V1 Core ML Dependencies (PyTorch, Whisper, WavLM, XLM-R)
+# Note: For Windows users with NVIDIA GPUs, install torch manually first via torch.org to get CUDA support.
+torch>=2.0.0
+transformers>=4.30.0
+librosa>=0.10.0
+openai-whisper>=20231117
+soundfile>=0.12.1
+numpy>=1.24.0
+httpx>=0.24.0
+scikit-learn>=1.3.0
+pandas>=2.0.0
+
+# Backend Dependencies (FastAPI, Firebase)
+fastapi>=0.111.0
+uvicorn>=0.30.0
+firebase-admin>=6.5.0
+python-multipart>=0.0.9
